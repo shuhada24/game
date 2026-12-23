@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Catch the Star</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: #1a1a2e;
+      color: #fff;
+      font-family: sans-serif;
+    }
+    canvas {
+      background: #16213e;
+      border: 3px solid #e94560;
+      border-radius: 8px;
+    }
+    p { margin-top: 10px; color: #a2a8d3; }
+  </style>
+</head>
+<body>
+  <h2 id="scoreBoard">Score: 0 | Lives: 3</h2>
+  <canvas id="game" width="400" height="500"></canvas>
+  <p>Use Left & Right Arrow Keys (or A / D) to move</p>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreBoard = document.getElementById("scoreBoard");
+
+    let score = 0;
+    let lives = 3;
+    let gameOver = false;
+
+    const paddle = { x: 160, y: 460, w: 80, h: 15, speed: 6 };
+    const star = { x: Math.random() * 370 + 15, y: 0, r: 10, speed: 3.5 };
+    const keys = {};
+
+    window.addEventListener("keydown", e => {
+      keys[e.key] = true;
+      if (gameOver && e.key === " ") resetGame();
+    });
+    window.addEventListener("keyup", e => keys[e.key] = false);
+
+    function resetGame() {
+      score = 0;
+      lives = 3;
+      star.y = 0;
+      star.speed = 3.5;
+      gameOver = false;
+      updateUI();
+      loop();
+    }
+
+    function updateUI() {
+      scoreBoard.textContent = `Score: ${score} | Lives: ${lives}`;
+    }
+
+    function update() {
+      // Move paddle
+      if ((keys["ArrowLeft"] || keys["a"]) && paddle.x > 0) paddle.x -= paddle.speed;
+      if ((keys["ArrowRight"] || keys["d"]) && paddle.x + paddle.w < canvas.width) paddle.x += paddle.speed;
+
+      // Move star
+      star.y += star.speed;
+
+      // Check catch
+      if (
+        star.y + star.r >= paddle.y &&
+        star.y - star.r <= paddle.y + paddle.h &&
+        star.x >= paddle.x &&
+        star.x <= paddle.x + paddle.w
+      ) {
+        score++;
+        star.speed += 0.2; // Speed up slightly
+        resetStar();
+        updateUI();
+      }
+
+      // Check miss
+      if (star.y > canvas.height) {
+        lives--;
+        updateUI();
+        if (lives <= 0) {
+          gameOver = true;
+        } else {
+          resetStar();
+        }
+      }
+    }
+
+    function resetStar() {
+      star.y = 0;
+      star.x = Math.random() * (canvas.width - 30) + 15;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw paddle
+      ctx.fillStyle = "#e94560";
+      ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+
+      // Draw star
+      ctx.fillStyle = "#ffd700";
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Game Over overlay
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fff";
+        ctx.font = "28px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Game Over!", canvas.width / 2, 230);
+        ctx.font = "16px sans-serif";
+        ctx.fillText("Press SPACE to play again", canvas.width / 2, 270);
+      }
+    }
+
+    function loop() {
+      if (!gameOver) {
+        update();
+        draw();
+        requestAnimationFrame(loop);
+      } else {
+        draw();
+      }
+    }
+
+    loop();
+  </script>
+</body>
+</html>
